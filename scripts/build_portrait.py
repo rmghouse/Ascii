@@ -6,7 +6,8 @@ import cv2
 ROOT=Path(__file__).resolve().parents[1]
 CW,CH,SCALE=6,8,4
 WIDTH,HEIGHT=1295,1484
-source=Image.open(ROOT/'assets/source-portrait.png').convert('L');w,h=source.size
+sourceRGB=Image.open(ROOT/'assets/source-portrait.png').convert('RGB');w,h=sourceRGB.size
+source=sourceRGB.convert('L')
 source=source.crop((0,int(h*.05),w,int(h*.91))).resize((WIDTH,HEIGHT),Image.Resampling.LANCZOS)
 original=np.asarray(source,dtype=np.float32)/255
 # Restore broad contour shading, without sharpening skin pores or changing geometry.
@@ -44,5 +45,10 @@ out=np.zeros((HEIGHT,WIDTH),np.float32)
 for i,(x,y) in enumerate(positions):out[y:y+CH,x:x+CW]=A[chosen[i]]*coeff[i,chosen[i]]
 # A restrained tonal foundation connects facial shadows without hiding the text.
 out=out*.88+(S*.72)*.12
-Image.fromarray(np.round(np.clip(out,0,1)*255).astype('uint8')).save(ROOT/'assets/portrait-ascii.png',optimize=True)
+rgb=np.asarray(sourceRGB.crop((0,int(h*.05),w,int(h*.91))).resize((WIDTH,HEIGHT),Image.Resampling.LANCZOS),dtype=np.float32)/255
+luminance=rgb[:,:,0]*.2126+rgb[:,:,1]*.7152+rgb[:,:,2]*.0722
+# Preserve the approved luminance structure; use restrained source-photo color.
+tint=.22+.78*rgb/np.maximum(luminance[:,:,None],.035)
+colored=np.clip(out[:,:,None]*tint,0,1)
+Image.fromarray(np.round(colored*255).astype('uint8'),'RGB').save(ROOT/'assets/portrait-ascii.png',optimize=True)
 print('Balanced artwork:',len(positions),'single glyph cells;',CW,'x',CH,'cell size; source and animation unchanged.')
