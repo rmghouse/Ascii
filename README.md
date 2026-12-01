@@ -2,7 +2,7 @@
 
 This folder is the single current project. Open `index.html` in your browser, or serve the folder with `py -m http.server 8000` and visit http://localhost:8000.
 
-Double-click the portrait or press Space to replay.
+Double-click the portrait or press Space to replay. After the startup animation, move the mouse across the portrait for a local ripple with a 4.2-pixel maximum displacement and a clearly visible plus cursor active across the whole page from initial load. It settles when the mouse stops; no idle animation loop runs. Reduced-motion settings disable the ripple.
 
 - `index.html`, `styles.css`, `app.js`: page and animation.
 - `assets/portrait-ascii.png`: the active ASCII artwork.
