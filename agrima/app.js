@@ -1,4 +1,24 @@
 'use strict';
+// Rasterize the lettering and symbols once, then rebuild them solely from ASCII glyphs.
+const message=document.querySelector('#ascii-message');
+function buildMessage(){
+ const source=document.createElement('canvas');source.width=360;source.height=240;
+ const paint=source.getContext('2d',{willReadFrequently:true});paint.textAlign='center';paint.textBaseline='middle';
+ paint.fillStyle='#f3bdcc';paint.font='bold 108px monospace';paint.fillText('BKL',180,68);
+ paint.font='96px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';paint.fillText('❤️ 🫶',180,178);
+ message.width=360;message.height=240;const ink=message.getContext('2d');ink.font='7px monospace';ink.textBaseline='top';
+ const pixels=paint.getImageData(0,0,360,240).data,characters='.:+*#@';
+ for(let y=0;y<240;y+=7)for(let x=0;x<360;x+=5){
+  let alpha=0,r=0,g=0,b=0;
+  for(let dy=0;dy<7&&y+dy<240;dy++)for(let dx=0;dx<5&&x+dx<360;dx++){
+   const i=((y+dy)*360+x+dx)*4,a=pixels[i+3]/255;alpha+=a;r+=pixels[i]*a;g+=pixels[i+1]*a;b+=pixels[i+2]*a;
+  }
+  if(alpha<2)continue;
+  ink.fillStyle=`rgba(${Math.round(r/alpha)},${Math.round(g/alpha)},${Math.round(b/alpha)},${Math.min(1,alpha/12)})`;
+  ink.fillText(characters[Math.min(5,Math.floor(alpha/35*6))],x,y);
+ }
+}
+buildMessage();
 const meta=window.PORTRAIT_DATA.meta,canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d',{alpha:false}),image=new Image(),noise=Uint8Array.from(atob(window.PORTRAIT_DATA.noise),c=>c.charCodeAt(0)),timing={black:.3,reveal:2.6,zoomStart:1.4,zoomDuration:3.2,bottomCrop:.25},reduce=matchMedia('(prefers-reduced-motion: reduce)');let W=innerWidth,H=innerHeight,ready=false,start=0,lastTime=0,raf=0,lastReveal=-1,pausedAt=0;const samples=[];const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t);
 canvas.width=meta.width;canvas.height=meta.height;canvas.style.width=meta.width+'px';canvas.style.height=meta.height+'px';
 function motionAt(t){
@@ -15,9 +35,9 @@ function drawReveal(progress){
  for(let row=firstRow;row<lastRow;row++){const dy=(row+.5)*cellH-cy,half=Math.sqrt(Math.max(0,outer*outer-dy*dy)),first=Math.max(0,Math.floor((cx-half)/cellW)),last=Math.min(columns,Math.ceil((cx+half)/cellW));for(let col=first;col<last;col++){const i=row*columns+col;if(!noise[i])continue;const x=col*cellW,y=row*cellH,d=Math.hypot(x+cellW*.5-cx,dy);if(d<solid-8||d>outer+8)continue;const threshold=d+((noise[i]-1)/254-.5)*feather,opacity=clamp((front-threshold)/(cellH*2),0,1);if(opacity<=0)continue;paths[Math.min(3,Math.floor(opacity*4))].rect(x,y,cellW,cellH)}}
  for(let i=0;i<4;i++){ctx.save();ctx.clip(paths[i]);ctx.globalAlpha=(i+.5)/4;ctx.drawImage(image,0,0);ctx.restore()}
 }
-function render(t){lastTime=t;if(!ready)return;const m=motionAt(t),b=meta.bounds;canvas.style.transform=`translate3d(${m.x-b.cx*m.scale}px,${m.y-b.cy*m.scale}px,0) scale(${m.scale})`;drawReveal(reduce.matches?1:clamp((t-timing.black)/timing.reveal,0,1));if(t>=timing.zoomStart+timing.zoomDuration)canvas.classList.remove('moving')}
+function render(t){lastTime=t;if(!ready)return;message.classList.toggle('visible',reduce.matches||t>=timing.zoomStart+timing.zoomDuration);const m=motionAt(t),b=meta.bounds;canvas.style.transform=`translate3d(${m.x-b.cx*m.scale}px,${m.y-b.cy*m.scale}px,0) scale(${m.scale})`;drawReveal(reduce.matches?1:clamp((t-timing.black)/timing.reveal,0,1));if(t>=timing.zoomStart+timing.zoomDuration)canvas.classList.remove('moving')}
 function tick(now){if(document.hidden)return;const a=performance.now();render((now-start)/1000);samples.push(performance.now()-a);if(samples.length>600)samples.shift();if(lastTime<timing.zoomStart+timing.zoomDuration+.1)raf=requestAnimationFrame(tick);else raf=0}
-function replay(){clearHover();cancelAnimationFrame(raf);lastReveal=-1;canvas.classList.add('moving');start=performance.now();raf=requestAnimationFrame(tick)}
+function replay(){message.classList.remove('visible');clearHover();cancelAnimationFrame(raf);lastReveal=-1;canvas.classList.add('moving');start=performance.now();raf=requestAnimationFrame(tick)}
 function resize(){clearHover();W=innerWidth;H=innerHeight;if(ready)render(lastTime)}addEventListener('resize',resize);canvas.addEventListener('dblclick',replay);addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();replay()}});document.addEventListener('visibilitychange',()=>{if(document.hidden){pausedAt=performance.now();cancelAnimationFrame(raf);raf=0}else if(ready&&lastTime<timing.zoomStart+timing.zoomDuration+.1){start+=performance.now()-pausedAt;raf=requestAnimationFrame(tick)}});reduce.addEventListener('change',replay);
 
 // Local hover ripple: bounded displacement, no particle simulation or idle loop.
