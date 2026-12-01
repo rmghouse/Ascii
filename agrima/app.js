@@ -4,8 +4,8 @@ const message=document.querySelector('#ascii-message');
 function buildMessage(){
  const source=document.createElement('canvas');source.width=360;source.height=240;
  const paint=source.getContext('2d',{willReadFrequently:true});paint.textAlign='center';paint.textBaseline='middle';
- paint.fillStyle='#f3bdcc';paint.font='bold 108px monospace';paint.fillText('BKL',180,68);
- paint.font='96px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';paint.fillText('❤️ 🫶',180,178);
+ paint.fillStyle='#f3bdcc';paint.font='bold 94px monospace';paint.fillText('BKL',113,120);
+ paint.font='96px "Segoe UI Emoji", "Apple Color Emoji", sans-serif';paint.fillText('🫶',285,120);
  message.width=360;message.height=240;const ink=message.getContext('2d');ink.font='7px monospace';ink.textBaseline='top';
  const pixels=paint.getImageData(0,0,360,240).data,characters='.:+*#@';
  for(let y=0;y<240;y+=7)for(let x=0;x<360;x+=5){
