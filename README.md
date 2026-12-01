@@ -8,8 +8,9 @@ Double-click the portrait or press Space to replay. After the startup animation,
 - `assets/portrait-ascii.png`: the active ASCII artwork.
 - `assets/portrait-data.js`: dimensions and reveal pattern.
 - `assets/source-portrait.png`: approved reference photo, used only by the build script.
-- `scripts/build_portrait.py`: regenerates the portrait using one separated ASCII character per cell, with source-patch matching. Run `py -m pip install -r requirements.txt`, then `py scripts/build_portrait.py`.
+- `scripts/build_portrait.py`: regenerates the portrait using one separated ASCII character per cell, with source-patch matching. Run `py -m pip install -r scripts/requirements.txt`, then `py scripts/build_portrait.py`.
 
 The browser loads only the ASCII artwork. It does not process the source portrait or regenerate characters during playback. The center-born animation uses a pre-rendered artwork layer and does not regenerate text during playback. No build step or backend is required for hosting.
 
 Current animation: a speckled reveal grows outward from the center of the face. A gentle, overlapping zoom reaches the centered face close-up. Color is sampled from the approved source photo; the portrait geometry is unchanged. The first animation is preserved in Git commit 1499adf (version 3).
+
