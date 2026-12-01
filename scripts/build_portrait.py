@@ -1,45 +1,48 @@
-"""Generate one visible ASCII glyph per cell from the approved portrait.
-Only artwork is rebuilt; photo and animation are never modified.
-"""
+"""Build a balanced, single-layer ASCII portrait. Source and motion are untouched."""
 from pathlib import Path
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 import cv2
 ROOT=Path(__file__).resolve().parents[1]
-CW,CH,SCALE=8,11,4
+CW,CH,SCALE=6,8,4
 WIDTH,HEIGHT=1295,1484
-source=Image.open(ROOT/'assets/source-portrait.png').convert('L')
-w,h=source.size
+source=Image.open(ROOT/'assets/source-portrait.png').convert('L');w,h=source.size
 source=source.crop((0,int(h*.05),w,int(h*.91))).resize((WIDTH,HEIGHT),Image.Resampling.LANCZOS)
-S=np.asarray(source,dtype=np.float32)/255
-font=ImageFont.truetype('C:/Windows/Fonts/consolab.ttf',10*SCALE)
+original=np.asarray(source,dtype=np.float32)/255
+# Restore broad contour shading, without sharpening skin pores or changing geometry.
+soft=cv2.GaussianBlur(original,(0,0),2.2)
+broad=cv2.GaussianBlur(original,(0,0),15)
+yy,xx=np.mgrid[:HEIGHT,:WIDTH].astype(np.float32);xx/=WIDTH;yy/=HEIGHT
+ell=lambda x,y,rx,ry:np.exp(-2*(((xx-x)/rx)**2+((yy-y)/ry)**2))
+features=np.maximum.reduce([ell(.57,.423,.08,.075),ell(.56,.505,.115,.038),ell(.48,.335,.08,.045),ell(.665,.33,.08,.045)])
+S=np.clip(original+(soft-broad)*features*.65,0,1)
+font=ImageFont.truetype('C:/Windows/Fonts/consolab.ttf',9*SCALE)
 atlas=[]
-for char in '.,:;irsxXA253hMHGS#9B&@/\\|()[]{}+=-':
+for char in '0123456789B%#*+=:;./\\|-':
  tile=Image.new('L',(CW*SCALE,CH*SCALE))
  ImageDraw.Draw(tile).text((CW*SCALE/2,CH*SCALE/2),char,font=font,fill=255,anchor='mm')
- # Downsample the glyph, never blend it with a second character or photograph.
  atlas.append(np.asarray(tile.resize((CW,CH),Image.Resampling.LANCZOS),dtype=np.float32)/255)
 A=np.array(atlas);means=A.mean(axis=(1,2));valid=means>.05;A=A[valid];means=means[valid]
-B=np.array([cv2.GaussianBlur(a,(3,3),.65) for a in A]).reshape(len(A),-1)
-norm=(B*B).sum(axis=1)
+B=np.array([cv2.GaussianBlur(a,(3,3),.65) for a in A]).reshape(len(A),-1);norm=(B*B).sum(axis=1)
 positions=[];patches=[]
 for y in range(0,HEIGHT-CH+1,CH):
  for x in range(0,WIDTH-CW+1,CW):
   patch=S[y:y+CH,x:x+CW]
   if patch.mean()<.018:continue
-  positions.append((x,y));patches.append(patch*.63)
+  positions.append((x,y));patches.append(patch*.72)
 P=np.array(patches);target=np.array([cv2.GaussianBlur(a,(3,3),.65) for a in P]).reshape(len(P),-1)
 coeff=np.clip(P.mean(axis=(1,2))[:,None]/means[None,:],0,1)
 errors=coeff**2*norm[None,:]-2*coeff*(target@B.T)+(target*target).sum(axis=1)[:,None]
-ranked=np.argsort(errors,axis=1)
-chosen=ranked[:,0].copy()
-# Keep edges source-matched; vary similarly fitting glyphs on flat skin/hair.
+ranked=np.argsort(errors,axis=1);chosen=ranked[:,0].copy()
 for i,(x,y) in enumerate(positions):
- if P[i].var()<.0005:
-  candidates=ranked[i,:4]
-  allowed=candidates[errors[i,candidates]<=errors[i,candidates[0]]*1.40+.002]
-  chosen[i]=allowed[((x//CW)*17+(y//CH)*29)%len(allowed)]
+ if P[i].var()<.0004:
+  allowed=ranked[i,:3];allowed=allowed[errors[i,allowed]<=errors[i,allowed[0]]*1.18+.0005]
+  hashed=((x*73856093)^(y*19349663))&0xffffffff
+  hashed=((hashed^(hashed>>13))*1274126177)&0xffffffff
+  chosen[i]=allowed[hashed%len(allowed)]
 out=np.zeros((HEIGHT,WIDTH),np.float32)
 for i,(x,y) in enumerate(positions):out[y:y+CH,x:x+CW]=A[chosen[i]]*coeff[i,chosen[i]]
+# A restrained tonal foundation connects facial shadows without hiding the text.
+out=out*.88+(S*.72)*.12
 Image.fromarray(np.round(np.clip(out,0,1)*255).astype('uint8')).save(ROOT/'assets/portrait-ascii.png',optimize=True)
-print('One unblended glyph per cell:',len(positions),'glyphs; cells:',CW,'x',CH)
+print('Balanced artwork:',len(positions),'single glyph cells;',CW,'x',CH,'cell size; source and animation unchanged.')
