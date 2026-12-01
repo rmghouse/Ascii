@@ -1,0 +1,43 @@
+# Local Vercel project settings
+.vercel/
+
+# Secrets and machine-specific environment files
+.env
+.env.*
+!.env.example
+!.env.sample
+
+# Dependencies and Python virtual environments
+node_modules/
+.venv/
+venv/
+env/
+
+# Python bytecode, caches, and test output
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Generated build output and local logs
+.cache/
+dist/
+build/
+coverage/
+*.log
+
+# OS and editor-local files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.idea/
+*.swp
+*.swo
+*~
+
+# Obsolete local artwork; not used by the site or rebuild script
+/assets/portrait-base.png
